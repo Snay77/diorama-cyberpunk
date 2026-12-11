@@ -25,11 +25,20 @@ const button = document.querySelector('#lights')
 const status = document.querySelector('#status')
 const progress = document.querySelector('progress')
 const percent = document.querySelector('#percent')
-function showProgress(value, label) {
+function showProgress(value, label, detail = value + ' %') {
   progress.value = value
-  percent.textContent = value + ' %'
+  percent.textContent = detail
   if (status.textContent !== label) status.textContent = label
 }
+
+const formatMo = bytes => (bytes / 1e6).toFixed(1).replace('.', ',')
+function showDownload({ loaded }) {
+  // Les 15 derniers pourcents sont réservés à la préparation de la scène.
+  const total = __DIORAMA_BYTES__
+  const received = Math.min(loaded, total)
+  showProgress(85 * received / total, 'Téléchargement…', `${formatMo(received)} / ${formatMo(total)} Mo`)
+}
+showDownload({ loaded: 0 })
 let music
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const glitchButton = document.querySelector('#glitch')
@@ -445,10 +454,7 @@ function fitCamera() {
 
 new GLTFLoader().loadAsync(
   import.meta.env.BASE_URL + 'diorama.glb',
-  ({ loaded, total }) => {
-    if (total) showProgress(Math.min(85, Math.floor(85 * loaded / total)), 'Chargement du diorama…')
-    else percent.textContent = (loaded / 1e6).toFixed(1) + ' Mo'
-  },
+  showDownload,
 ).then(async ({ scene: model }) => {
     showProgress(87, 'Préparation de la scène…')
     const box = new THREE.Box3().setFromObject(model)
