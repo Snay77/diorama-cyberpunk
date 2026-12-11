@@ -1,9 +1,11 @@
+import { fourgon } from './config.js'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 
 const hoverHeight = 0.30
-const liftDuration = 0.85
-const legDuration = 2.45
-const turnaround = 0.7
+const liftDuration = fourgon.decollage
+const legDuration = fourgon.trajet
+const turnaround = fourgon.horsChamp
+const idleDelayMs = fourgon.stationnaire * 1000
 const journeyDuration = liftDuration + legDuration * 2 + turnaround
 
 // La vitesse augmente surtout après que le fourgon a quitté le socle.
@@ -44,17 +46,17 @@ export function createFlight(vehicle, ignitionDelay, replay = () => {}) {
   }
 
   function start() {
+    // Le premier vol est une introduction, les suivants lancent une animation.
+    const fromHover = hovering
     hovering = true
     launchAt = Infinity
     trip = height === 1 ? liftDuration : 0
+    if (fromHover) interlude = replay()
   }
 
   function click(raycaster) {
     if (!powered || raycaster.intersectObject(vehicle, true).length === 0) return false
-    if (hovering && trip === null) {
-      start()
-      interlude = replay()
-    }
+    if (hovering && trip === null) start()
     return true
   }
 
@@ -90,6 +92,7 @@ export function createFlight(vehicle, ignitionDelay, replay = () => {}) {
     if (trip >= journeyDuration) {
       vehicle.position.x = home.x
       trip = null
+      if (powered) launchAt = now + idleDelayMs
     } else if (travel < legDuration + turnaround / 2) {
       vehicle.position.x = home.x + flightDistance(travel / legDuration)
     } else {

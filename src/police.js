@@ -1,10 +1,11 @@
+import { police, vitesse } from './config.js'
 import { Group, MathUtils, SpotLight } from 'three'
 import { preloadScene } from './preload.js'
 
-const startArrival = 1.02
-const stop = 3.75
-const depart = 7.85
-const exit = 11.25
+const startArrival = police.arrivee
+const stop = police.arret
+const depart = police.depart
+const exit = police.sortie
 
 export function createPolicePatrol(model, garage, reduceMotion) {
   const car = model.children.find((object) => object.userData.patrouille_police)
@@ -89,12 +90,12 @@ export function createPolicePatrol(model, garage, reduceMotion) {
     preload(renderer, scene, camera) { return preloadScene(renderer, scene, camera, group) },
     update(seconds) {
       if (time < 0) return
-      time += seconds
+      time += seconds * vitesse.police
       if (time >= exit) reset()
       else pose()
     },
     get playing() { return time >= 0 },
-    get lockdown() { return time >= 3.82 && time < 8.65 },
+    get lockdown() { return time >= police.fermetureBar && time < police.reouvertureBar },
     get beamLevel() {
       return 1 - MathUtils.smoothstep(time, 3.15, 4.65) + MathUtils.smoothstep(time, 8.5, 10.3)
     },

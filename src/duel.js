@@ -1,3 +1,4 @@
+import { vitesse } from './config.js'
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Euler, Group,
   LineBasicMaterial, LineSegments, MathUtils, Matrix4, Mesh, MeshBasicMaterial,
@@ -308,6 +309,7 @@ export function createRobotDuel(model, reduceMotion, onImpact) {
     },
     update(seconds) {
       if (time < 0) return
+      seconds *= vitesse.combat
       if (impacts.some(([at]) => time < at && time + seconds >= at)) onImpact()
       time += seconds
       if (time >= duration) reset()

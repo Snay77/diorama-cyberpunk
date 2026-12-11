@@ -1,12 +1,13 @@
+import { glitchs, volumes } from './config.js'
 import { MathUtils } from 'three'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 
 const effects = {
-  idle:      { duration: 0.18, strength: 0.22, clip: 'tick', volume: 0.25 },
-  lightning: { duration: 0.18, strength: 0.34, clip: 'tick', volume: 0.27 },
-  boot:      { duration: 0.40, strength: 0.78, clip: 'boot', volume: 0.28 },
-  police:    { duration: 0.40, strength: 0.88, clip: 'boot', volume: 0.29 },
-  impact:    { duration: 0.25, strength: 1.00, clip: 'hit',  volume: 0.24 },
+  idle:      { duration: glitchs.dureeAmbiance, strength: 0.22, clip: 'tick', volume: volumes.glitchAmbiance },
+  lightning: { duration: glitchs.dureeEclair, strength: 0.34, clip: 'tick', volume: volumes.glitchEclair },
+  boot:      { duration: glitchs.dureeAllumage, strength: 0.78, clip: 'boot', volume: volumes.glitchAllumage },
+  police:    { duration: glitchs.dureePolice, strength: 0.88, clip: 'boot', volume: volumes.glitchPolice },
+  impact:    { duration: glitchs.dureeCombat, strength: 1.00, clip: 'hit',  volume: volumes.glitchCombat },
 }
 
 export function createGlitch(button, reduced, sound) {
@@ -47,13 +48,19 @@ export function createGlitch(button, reduced, sound) {
   })
   pass.enabled = false
   let enabled = !reduced.matches
-  let idle = MathUtils.randFloat(15, 30)
+  let idle = glitchs.premier
+  let pending
   let effect
   let age = 0
 
-  function trigger(name) {
+  function trigger(name, delay = 0) {
     const next = effects[name]
     if (!enabled || document.hidden || (effect && effect.strength > next.strength)) return
+    if (delay > 0) {
+      pending = { name, delay }
+      idle = Math.max(idle, delay + glitchs.pauseAmbiance)
+      return
+    }
     effect = next
     age = 0
     pass.uniforms.police.value = name === 'police'
@@ -65,6 +72,7 @@ export function createGlitch(button, reduced, sound) {
     button.setAttribute('aria-pressed', String(enabled))
     button.textContent = enabled ? 'Glitch actif' : 'Glitch inactif'
     if (!enabled) {
+      pending = null
       effect = null
       pass.enabled = false
       sound(null)
@@ -77,13 +85,21 @@ export function createGlitch(button, reduced, sound) {
     if (enabled) trigger('boot')
   })
 
-  function update(seconds, dark) {
+  function update(seconds, dark, lightsOn) {
     if (!enabled) return
+    if (pending?.name === 'boot' && !lightsOn) pending = null
+    if (pending) {
+      pending.delay -= seconds
+      if (pending.delay <= 0) {
+        trigger(pending.name)
+        pending = null
+      }
+    }
     if (dark) {
       idle -= seconds
       if (idle <= 0) {
         trigger('idle')
-        idle = MathUtils.randFloat(15, 30)
+        idle = MathUtils.randFloat(...glitchs.entreGlitchs)
       }
     }
     if (!effect) return

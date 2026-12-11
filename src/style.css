@@ -21,20 +21,64 @@ canvas {
   height: 100%;
 }
 
-#status {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin: 0;
-  transform: translate(-50%, -50%);
+#intro:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
   text-align: center;
-  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #102537ed, #050911fa 70%);
+}
+
+#intro > div {
+  width: min(25rem, 90vw);
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.6rem, 7vw, 2.3rem);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: #bffff9;
+  text-shadow: 0 0 18px #42ffde66;
+}
+
+#loading {
+  text-align: left;
+}
+
+#percent {
+  float: right;
+  color: #83faff;
+  font-variant-numeric: tabular-nums;
+}
+
+progress {
+  width: 100%;
+  height: 8px;
+  margin-top: .8rem;
+  accent-color: #70dcf1;
+  filter: drop-shadow(0 0 6px #46e9ff66);
+}
+
+#intro button {
+  margin: .35rem;
+}
+
+#with-sound {
+  background: #98fff0;
+  color: #071824;
+  border-color: #98fff0;
 }
 
 #music, #lights, #glitch {
   position: absolute;
   right: max(1.25rem, env(safe-area-inset-right));
   bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+button {
   min-height: 44px;
   padding: 0.65rem 1rem;
   border: 1px solid #576979;

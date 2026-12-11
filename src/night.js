@@ -1,3 +1,4 @@
+import { lumieres } from './config.js'
 import * as THREE from 'three'
 import { createWeather } from './weather.js'
 
@@ -26,7 +27,7 @@ function createSign(model, onFlicker) {
   let pattern = patterns[0]
   let remaining = 1
   let age = 0
-  let duration = 0.82
+  let duration = lumieres.premierClignotement
   let strength = 1
   return (seconds, fade, reduced) => {
     if (reduced) return glow.value.set(0, 0.38 * (1 - fade), 0)
@@ -37,12 +38,12 @@ function createSign(model, onFlicker) {
       if (remaining === 0) {
         pattern = patterns[THREE.MathUtils.randInt(0, patterns.length - 1)]
         remaining = THREE.MathUtils.randInt(1, 4)
-        age = -random(0.65, 2.4)
+        age = -random(...lumieres.entreSeries)
       } else {
-        age = -random(0.16, 0.38)
+        age = -random(...lumieres.entreClignotements)
       }
       remaining--
-      duration = remaining ? random(0.18, 0.34) : random(0.32, 0.96)
+      duration = remaining ? random(...lumieres.flashCourt) : random(...lumieres.flashFinal)
       strength = random(0.58, 1.25)
     }
     if (starting) onFlicker(duration, Math.max(...pattern) * strength * (1 - fade))
@@ -152,7 +153,7 @@ export function createNight(scene, studio, model, onStrike, onFlicker) {
       updateSign(seconds, fade, reduced)
       if (on) elapsed = reduced ? 4 : elapsed + seconds
       camera.getWorldDirection(view)
-      lights.forEach((light, i) => light(elapsed - i * 0.41, view, i, on ? beamLevel : fade))
+      lights.forEach((light, i) => light(elapsed - i * lumieres.entreProjecteurs, view, i, on ? beamLevel : fade))
     },
   }
 }

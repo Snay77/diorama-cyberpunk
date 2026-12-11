@@ -1,3 +1,4 @@
+import { orage } from './config.js'
 import * as THREE from 'three'
 
 // Une seule géométrie pour toute la pluie. Les gouttes tombent à des vitesses différentes.
@@ -91,12 +92,12 @@ export function createWeather(scene, studio, onStrike) {
   const baseFog = scene.fog.color.clone()
   const stormFog = new THREE.Color('#485d86')
   const view = new THREE.Vector3()
-  let age = -9
+  let age = -orage.premierEclair
   return (camera, target, seconds, level, reduced, charging) => {
     rain.visible = !reduced
-    if (reduced || (charging && age > -3)) age = -9
+    if (reduced || (charging && age > -3)) age = -orage.premierEclair
     else age += seconds
-    if (age > 1.1) age = -THREE.MathUtils.randFloat(14, 32)
+    if (age > orage.dureeEclair) age = -THREE.MathUtils.randFloat(...orage.entreEclairs)
     if (age > 0 && !bolt.visible) {
       onStrike()
       drawBolt(bolt.material.map)
@@ -109,7 +110,8 @@ export function createWeather(scene, studio, onStrike) {
       flash.position.copy(bolt.position)
       flash.position.y = 12
     }
-    const pulse = age < 0 ? 0 : THREE.MathUtils.smoothstep(age, 0, .08) * Math.exp(-5 * Math.max(0, age - .08))
+    const phase = age * 1.1 / orage.dureeEclair
+    const pulse = phase < 0 ? 0 : THREE.MathUtils.smoothstep(phase, 0, .08) * Math.exp(-5 * Math.max(0, phase - .08))
     bolt.visible = pulse > 0
     bolt.material.opacity = pulse
     flash.intensity = 2.9 * pulse

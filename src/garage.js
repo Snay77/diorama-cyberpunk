@@ -1,3 +1,4 @@
+import { motos, vitesse } from './config.js'
 import {
   AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CatmullRomCurve3, Color,
   DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3,
@@ -6,9 +7,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const colors = ['#348cff', '#ff323e', '#ffc52e']
 const lanes = [-0.84, 0, 0.84]
-const doorStart = 0.92
-const bikeStart = 2.08
-const launchGap = 0.76
+const doorStart = motos.ouvertureGarage
+const bikeStart = motos.premiereMoto
+const launchGap = motos.entreMotos
 const trailDuration = 0.46
 const samples = 30
 
@@ -212,14 +213,14 @@ export function createBikeRace(model, garage) {
   const racers = lanes.map((lane, i) => makeRacer(bike, group,
     route(center.x + lane, center.z, bounds, lane), colors[i], i))
 
-  const closeAt = bikeStart + (racers.length - 1) * launchGap + 1.25
+  const closeAt = bikeStart + (racers.length - 1) * launchGap + motos.fermetureApresDerniere
   const finish = Math.max(...racers.map((racer) => racer.end))
-  const end = finish + 0.25
+  const end = finish + motos.pauseFinale
   let time = -1
 
   function pose() {
-    const opening = MathUtils.smoothstep(time, doorStart, doorStart + 1.0)
-    const closing = MathUtils.smoothstep(time, closeAt, closeAt + 0.75)
+    const opening = MathUtils.smoothstep(time, doorStart, doorStart + motos.dureeOuverture)
+    const closing = MathUtils.smoothstep(time, closeAt, closeAt + motos.dureeFermeture)
     garage.open(opening * (1 - closing))
     for (const racer of racers) racer.update(time)
     markers.visible = time >= 0
@@ -239,7 +240,7 @@ export function createBikeRace(model, garage) {
     },
     update(seconds) {
       if (time < 0) return
-      time = Math.min(time + seconds, end)
+      time = Math.min(time + seconds * vitesse.motos, end)
       pose()
       if (time === end) this.reset()
     },

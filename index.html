@@ -5,10 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Ethan’s Bar</title>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main id="app">
-      <p id="status" role="status">Chargement du diorama…</p>
+    <section id="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Ethan’s Bar</h1>
+        <div id="loading">
+          <span id="status" role="status">Chargement du diorama…</span>
+          <span id="percent"></span>
+          <progress max="100" aria-label="Chargement du diorama"></progress>
+          <button id="retry" hidden>Réessayer</button>
+        </div>
+        <div id="choice" hidden>
+          <p>Activer le son pour cette expérience ?</p>
+          <button id="with-sound">Activer le son</button>
+          <button id="silent">Continuer sans son</button>
+        </div>
+      </div>
+    </section>
+    <main id="app" inert>
       <button id="music" type="button" aria-pressed="false" hidden>Activer le son</button>
       <button id="glitch" type="button" aria-pressed="true" hidden>Glitch actif</button>
       <button id="lights" type="button" aria-pressed="false" disabled>Allumer le diorama</button>

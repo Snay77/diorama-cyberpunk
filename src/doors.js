@@ -1,3 +1,4 @@
+import { lumieres } from './config.js'
 import { Box3, Group, MathUtils, Vector3 } from 'three'
 
 export function createGarageDoor(model) {
@@ -49,7 +50,7 @@ export function createBarDoor(model) {
     prepareOpening() { opened = true },
     update(seconds, powered, lockdown, instant) {
       const target = powered && opened && !lockdown ? 1 : 0
-      const next = instant ? target : MathUtils.clamp(progress + Math.sign(target - progress) * seconds * 1.8, 0, 1)
+      const next = instant ? target : MathUtils.clamp(progress + Math.sign(target - progress) * seconds / lumieres.porteBar, 0, 1)
       if (next === progress) return
       progress = next
       hinge.rotation.y = openAngle * MathUtils.smoothstep(progress, 0, 1)

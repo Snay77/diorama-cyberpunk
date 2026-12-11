@@ -1,3 +1,4 @@
+import { orage } from './config.js'
 import * as THREE from 'three'
 
 // Le tracé part de la pointe, au centre du bord inférieur de la texture.
@@ -69,12 +70,12 @@ export function createLightningRod(model, studio) {
   flash.position.y = 1.115
   rod.add(arc, flash)
 
-  const contact = 0.18
+  const contact = Math.max(0.001, orage.descenteFoudre)
   const up = new THREE.Vector3()
   let age = Infinity
   return {
     get pending() { return age < contact },
-    get active() { return age < 1 },
+    get active() { return age < contact + 0.82 },
     start() {
       drawStrike(map)
       age = 0

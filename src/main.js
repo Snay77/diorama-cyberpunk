@@ -1,4 +1,4 @@
-import './style.css'
+import { fourgon, glitchs, lumieres } from './config.js'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -23,6 +23,13 @@ import { createRobotDuel } from './duel.js'
 const app = document.querySelector('#app')
 const button = document.querySelector('#lights')
 const status = document.querySelector('#status')
+const progress = document.querySelector('progress')
+const percent = document.querySelector('#percent')
+function showProgress(value, label) {
+  progress.value = value
+  percent.textContent = value + ' %'
+  if (status.textContent !== label) status.textContent = label
+}
 let music
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const glitchButton = document.querySelector('#glitch')
@@ -70,12 +77,12 @@ const order = [
   'enseigne', 'entree', 'fenetre', 'toit', 'balise', 'garage',
   'trottoir', 'sous_chassis', 'roues', 'phares', 'feux_arriere',
 ]
-const delay = 145
-const fade = 520
+const delay = lumieres.entreGroupes * 1000
+const fade = lumieres.fondu * 1000
 const duration = delay * (order.length - 1) + fade
 const channels = []
 const clubColors = ['#7d43ff', '#ed378f', '#2b9bff', '#2bd8ba'].map((color) => new THREE.Color(color))
-const clubColorDuration = 1800
+const clubColorDuration = lumieres.parCouleur * 1000
 const clubLights = []
 const clubStart = order.indexOf('fenetre') * delay
 
@@ -293,7 +300,7 @@ function setPower(on) {
   music.setLights(lightsOn)
   flight?.setPower(lightsOn)
   if (lightsOn) {
-    glitch.trigger('boot')
+    glitch.trigger('boot', glitchs.apresAllumage)
     barDoor?.prepareOpening()
     night.start()
   }
@@ -436,9 +443,14 @@ function fitCamera() {
   camera.updateProjectionMatrix()
 }
 
-new GLTFLoader().load(
+new GLTFLoader().loadAsync(
   import.meta.env.BASE_URL + 'diorama.glb',
-  async ({ scene: model }) => {
+  ({ loaded, total }) => {
+    if (total) showProgress(Math.min(85, Math.floor(85 * loaded / total)), 'Chargement du diorama…')
+    else percent.textContent = (loaded / 1e6).toFixed(1) + ' Mo'
+  },
+).then(async ({ scene: model }) => {
+    showProgress(87, 'Préparation de la scène…')
     const box = new THREE.Box3().setFromObject(model)
     const center = box.getCenter(new THREE.Vector3())
     const size = box.getSize(new THREE.Vector3())
@@ -454,7 +466,7 @@ new GLTFLoader().load(
     if (robotDuel) garageScenes.push(robotDuel)
     registerLights(model)
     activeModel = model
-    if (vehicle) flight = createFlight(vehicle, (reduceMotion.matches ? 0 : duration / 1000) + 2, () => {
+    if (vehicle) flight = createFlight(vehicle, (reduceMotion.matches ? 0 : duration / 1000) + fourgon.premierDepart, () => {
       if (!garageScenes.length) return
       const animation = garageScenes[nextScene]
       nextScene = (nextScene + 1) % garageScenes.length
@@ -466,7 +478,7 @@ new GLTFLoader().load(
     rod = createLightningRod(model, studio)
     night = createNight(scene, studio, model, () => {
       music?.playThunder()
-      glitch.trigger('lightning')
+      glitch.trigger('lightning', glitchs.apresEclair)
     }, (duration, strength) => music?.playNeon(duration, strength))
 
     controls.target.y = size.y * 0.48
@@ -480,25 +492,43 @@ new GLTFLoader().load(
     const halfWidth = Math.hypot(size.x + 0.44, size.z + 0.44) / 2
     bounds = { x: halfWidth, y: size.y * 0.5 + halfWidth * 0.47 }
     fitCamera()
+    showProgress(90, 'Préparation des animations…')
     try {
       await policePatrol?.preload(renderer, scene, camera)
+      showProgress(96, 'Préparation des animations…')
       await robotDuel?.preload(renderer, scene, camera)
     } catch (error) {
       console.warn('Préparation du rendu des animations indisponible.', error)
     }
-    sceneReady = true
-    glitchButton.hidden = false
-    refreshHover()
-    button.disabled = false
-    status.hidden = true
+    showProgress(100, 'Diorama prêt')
     music = createMusic(document.querySelector('#music'))
-  },
-  undefined,
-  (error) => {
-    status.textContent = 'Impossible de charger le diorama.'
-    console.error(error)
-  },
-)
+    function enter() {
+      document.querySelector('#intro').hidden = true
+      app.inert = false
+      sceneReady = true
+      refreshHover()
+    }
+    glitchButton.hidden = false
+    button.disabled = false
+    if (await music.autoplay()) return enter()
+    document.querySelector('#loading').hidden = true
+    document.querySelector('#choice').hidden = false
+    const withSound = document.querySelector('#with-sound')
+    withSound.onclick = () => {
+      music.enable()
+      enter()
+    }
+    document.querySelector('#silent').onclick = enter
+    withSound.focus()
+}).catch(error => {
+  status.textContent = 'Impossible de charger le diorama.'
+  progress.hidden = true
+  percent.hidden = true
+  const retry = document.querySelector('#retry')
+  retry.hidden = false
+  retry.onclick = () => location.reload()
+  console.error(error)
+})
 
 function resize() {
   const width = app.clientWidth
@@ -518,8 +548,8 @@ renderer.setAnimationLoop((now) => {
   if (activeModel && !sceneReady) return
   const seconds = Math.min(elapsed / 1000, 0.12)
   if (rod?.update(seconds, camera)) {
+    music.playThunder(true)
     setPower(true)
-    music.playThunder()
   }
   time = THREE.MathUtils.clamp(time + (lightsOn ? elapsed : -elapsed), 0, duration)
   const wasLocked = policePatrol?.lockdown
@@ -536,6 +566,6 @@ renderer.setAnimationLoop((now) => {
   controls.update()
   night?.update(camera, controls.target, time / duration, lightsOn, seconds, reduceMotion.matches, policePatrol?.beamLevel, rod.active)
   if (sceneReady) bulb.update(lampPoint, seconds, clickable, sampleLamp)
-  if (sceneReady) glitch.update(seconds, !lightsOn && time === 0)
+  if (sceneReady) glitch.update(seconds, !lightsOn && time === 0, lightsOn)
   composer.render()
 })
