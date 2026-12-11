@@ -1,0 +1,81 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #10131c;
+  color: #e6f4f9;
+  font: 500 0.9rem/1.4 system-ui, sans-serif;
+}
+
+#app {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+#music, #lights, #glitch {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border: 1px solid #576979;
+  border-radius: 0.5rem;
+  background: #151c29;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#glitch {
+  right: 50%;
+  transform: translateX(50%);
+}
+
+@media (max-width: 500px) {
+  #glitch {
+    bottom: auto;
+    top: max(0.75rem, env(safe-area-inset-top));
+  }
+}
+
+#music {
+  right: auto;
+  left: max(1.25rem, env(safe-area-inset-left));
+}
+
+#lights:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+button[aria-pressed="true"], button:hover:not(:disabled) {
+  border-color: #70dcf1;
+}
+
+button:focus-visible {
+  outline: 2px solid #70dcf1;
+  outline-offset: 4px;
+}
+
+@media (max-width: 360px) {
+  #music, #lights { padding: 0.5rem; font-size: 0.75rem; }
+}
